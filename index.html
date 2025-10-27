@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CertifyPro - Professional Certificate Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+         :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #1f2937;
+            --light: #f9fafb;
+            --border: #e5e7eb;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+        /* Header */
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .nav {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--light);
+            border-radius: 50px;
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        /* Auth Modal */
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .modal-header h2 {
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+        }
+        
+        .auth-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .auth-tab {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            background: var(--light);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .auth-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .divider {
+            text-align: center;
+            margin: 1.5rem 0;
+            position: relative;
+        }
+        
+        .divider::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 45%;
+            height: 1px;
+            background: var(--border);
+        }
+        
+        .divider::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            width: 45%;
+            height: 1px;
+            background: var(--border);
+        }
+        
+        .google-btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .google-btn:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        /* Main Container */
+        
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+        }
+        /* Sidebar */
+        
+        .sidebar {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            height: fit-content;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar h3 {
+            margin-bottom: 1rem;
+            color: var(--dark);
+        }
+        
+        .template-grid {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .template-card {
+            padding: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .template-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .template-card.active {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        
+        .template-preview {
+            width: 100%;
+            height: 80px;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        /* Canvas Area */
+        
+        .canvas-area {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .canvas-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .canvas-wrapper {
+            background: #f3f4f6;
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 600px;
+        }
+        
+        #certificateCanvas {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            cursor: crosshair;
+        }
+        /* Element Panel */
+        
+        .element-panel {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 350px;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.2);
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 1500;
+            overflow-y: auto;
+        }
+        
+        .element-panel.active {
+            transform: translateX(0);
+        }
+        
+        .element-panel-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .element-panel-content {
+            padding: 1.5rem;
+        }
+        
+        .element-type-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .element-type-btn {
+            padding: 1rem;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .element-type-btn:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        /* Saved Certificates */
+        
+        .cert-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .cert-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .cert-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .cert-card-preview {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+        
+        .cert-card-info {
+            padding: 1rem;
+        }
+        
+        .cert-card-actions {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0 1rem 1rem;
+        }
+        /* Responsive */
+        
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                max-width: 100%;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav {
+                padding: 1rem;
+            }
+            .container {
+                padding: 0 1rem;
+            }
+            .element-panel {
+                width: 100%;
+            }
+            .cert-grid {
+                grid-template-columns: 1fr;
+            }
+            .canvas-wrapper {
+                padding: 1rem;
+            }
+            .nav-buttons {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .mb-2 {
+            margin-bottom: 1rem;
+        }
+        
+        .mt-2 {
+            margin-top: 1rem;
+        }
+        
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        .alert-error {
+            background: #fee;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        
+        .alert-success {
+            background: #efe;
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <nav class="nav">
+            <div class="logo">🎓 CertifyPro</div>
+            <div class="nav-buttons" id="navButtons">
+                <!-- Will be populated by JS -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- Auth Modal -->
+    <div class="modal" id="authModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Welcome to CertifyPro</h2>
+                <p>Create beautiful certificates in minutes</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthMode('login')">Login</button>
+                <button class="auth-tab" onclick="switchAuthMode('signup')">Sign Up</button>
+            </div>
+
+            <div id="authError"></div>
+
+            <form id="authForm">
+                <div class="form-group" id="nameGroup" style="display: none;">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="nameInput" placeholder="Enter your name">
+                </div>
+
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" class="form-control" id="emailInput" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" class="form-control" id="passwordInput" placeholder="Enter your password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <span id="authButtonText">Login</span>
+                </button>
+            </form>
+
+            <div class="divider">OR</div>
+
+            <button class="google-btn" onclick="signInWithGoogle()">
+                <svg width="20" height="20" viewbox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                Continue with Google
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container" id="mainApp" style="display: none;">
+        <div class="main-grid">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <h3>Certificate Details</h3>
+
+                <div class="form-group">
+                    <label>Recipient Name</label>
+                    <input type="text" class="form-control" id="recipientName" placeholder="John Doe">
+                </div>
+
+                <div class="form-group">
+                    <label>Certificate Title</label>
+                    <input type="text" class="form-control" id="certTitle" value="Certificate of Achievement">
+                </div>
+
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea class="form-control" id="certDescription">This certifies that</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Additional Text</label>
+                    <textarea class="form-control" id="customText">has successfully completed the course with excellence</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Issue Date</label>
+                    <input type="date" class="form-control" id="issueDate">
+                </div>
+
+                <h3 class="mt-2">Templates</h3>
+                <div class="template-grid">
+                    <div class="template-card active" onclick="selectTemplate('elegant')">
+                        <div class="template-preview" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                        <strong>Elegant</strong>
+                    </div>
+                    <div class="template-card" onclick="selectTemplate('modern')">
+                        <div class="template-preview" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                        <strong>Modern</strong>
+                    </div>
+                    <div class="template-card" onclick="selectTemplate('corporate')">
+                        <div class="template-preview" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);"></div>
+                        <strong>Corporate</strong>
+                    </div>
+                    <div class="template-card" onclick="selectTemplate('vintage')">
+                        <div class="template-preview" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);"></div>
+                        <strong>Vintage</strong>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%;" onclick="generateCertificate()">
+                    Generate Certificate
+                </button>
+            </aside>
+
+            <!-- Canvas Area -->
+            <main class="canvas-area">
+                <div class="canvas-controls">
+                    <button class="btn btn-secondary" onclick="toggleElementPanel()">
+                        ➕ Add Elements
+                    </button>
+                    <button class="btn btn-secondary" onclick="uploadLogo()">
+                        📤 Upload Logo
+                    </button>
+                    <button class="btn btn-primary" onclick="saveCertificate()">
+                        💾 Save
+                    </button>
+                    <button class="btn btn-primary" onclick="downloadCertificate()">
+                        ⬇️ Download
+                    </button>
+                </div>
+
+                <div class="canvas-wrapper">
+                    <canvas id="certificateCanvas" width="1200" height="850"></canvas>
+                </div>
+
+                <input type="file" id="logoInput" accept="image/*" style="display: none;">
+            </main>
+        </div>
+
+        <!-- Saved Certificates Section -->
+        <section class="mt-2">
+            <h2 class="text-center mb-2">My Certificates</h2>
+            <div class="cert-grid" id="certGrid">
+                <!-- Will be populated by JS -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Element Panel -->
+    <div class="element-panel" id="elementPanel">
+        <div class="element-panel-header">
+            <h3>Add Elements</h3>
+            <button class="btn btn-secondary" onclick="toggleElementPanel()">✕</button>
+        </div>
+        <div class="element-panel-content">
+            <h4>Element Types</h4>
+            <div class="element-type-grid">
+                <button class="element-type-btn" onclick="addElement('text')">
+                    <span style="font-size: 2rem;">📝</span>
+                    <span>Text</span>
+                </button>
+                <button class="element-type-btn" onclick="addElement('signature')">
+                    <span style="font-size: 2rem;">✍️</span>
+                    <span>Signature</span>
+                </button>
+                <button class="element-type-btn" onclick="addElement('stamp')">
+                    <span style="font-size: 2rem;">🏆</span>
+                    <span>Stamp</span>
+                </button>
+                <button class="element-type-btn" onclick="addElement('seal')">
+                    <span style="font-size: 2rem;">⭐</span>
+                    <span>Seal</span>
+                </button>
+            </div>
+
+            <div id="elementProperties" style="display: none;">
+                <h4>Element Properties</h4>
+                <div class="form-group">
+                    <label>Text Content</label>
+                    <input type="text" class="form-control" id="elementText">
+                </div>
+                <div class="form-group">
+                    <label>Font Size</label>
+                    <input type="number" class="form-control" id="elementSize" value="20" min="10" max="100">
+                </div>
+                <div class="form-group">
+                    <label>Color</label>
+                    <input type="color" class="form-control" id="elementColor" value="#000000">
+                </div>
+                <button class="btn btn-primary" onclick="updateElement()">Update Element</button>
+                <button class="btn btn-danger" onclick="deleteElement()">Delete Element</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = "https://srwqjtjrxzewaazvnalm.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyd3FqdGpyeHpld2FhenZuYWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg2MzI0MjksImV4cCI6MjA3NDIwODQyOX0.1WoQp137dF-HHjph137_wz_h7-eOePXEbE9OZFMXy7c";
+
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentUser = null;
+        let currentAuthMode = 'login';
+        let selectedTemplate = 'elegant';
+        let canvasElements = [];
+        let selectedElement = null;
+        let savedCertificates = [];
+
+        const templates = {
+            elegant: {
+                bg: '#667eea',
+                bgGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                border: '#ffd700',
+                textColor: '#ffffff'
+            },
+            modern: {
+                bg: '#f093fb',
+                bgGradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                border: '#ffffff',
+                textColor: '#ffffff'
+            },
+            corporate: {
+                bg: '#4facfe',
+                bgGradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+                border: '#ffffff',
+                textColor: '#1e3a8a'
+            },
+            vintage: {
+                bg: '#fa709a',
+                bgGradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+                border: '#8b4513',
+                textColor: '#4a2511'
+            }
+        };
+
+        // Initialize
+        window.onload = async() => {
+            checkAuth();
+            document.getElementById('issueDate').valueAsDate = new Date();
+
+            // Auth form
+            document.getElementById('authForm').addEventListener('submit', handleAuth);
+
+            // Canvas interactions
+            const canvas = document.getElementById('certificateCanvas');
+            canvas.addEventListener('click', handleCanvasClick);
+
+            // Logo upload
+            document.getElementById('logoInput').addEventListener('change', handleLogoUpload);
+
+            // Input listeners for live update
+            ['recipientName', 'certTitle', 'certDescription', 'customText', 'issueDate'].forEach(id => {
+                document.getElementById(id).addEventListener('input', generateCertificate);
+            });
+        };
+
+        async function checkAuth() {
+            const {
+                data: {
+                    session
+                }
+            } = await supabase.auth.getSession();
+            if (session) {
+                currentUser = session.user;
+                showMainApp();
+                loadCertificates();
+            } else {
+                showAuthModal();
+            }
+        }
+
+        function showAuthModal() {
+            document.getElementById('authModal').classList.add('active');
+            document.getElementById('mainApp').style.display = 'none';
+        }
+
+        function showMainApp() {
+            document.getElementById('authModal').classList.remove('active');
+            document.getElementById('mainApp').style.display = 'block';
+            updateNavButtons();
+            generateCertificate();
+        }
+
+        function updateNavButtons() {
+            const navButtons = document.getElementById('navButtons');
+            if (currentUser) {
+                navButtons.innerHTML = `
+                    <div class="user-info">
+                        <span>👤</span>
+                        <span>${currentUser.email}</span>
+                    </div>
+                    <button class="btn btn-danger" onclick="handleLogout()">Logout</button>
+                `;
+            } else {
+                navButtons.innerHTML = `
+                    <button class="btn btn-primary" onclick="showAuthModal()">Login</button>
+                `;
+            }
+        }
+
+        function switchAuthMode(mode) {
+            currentAuthMode = mode;
+            const tabs = document.querySelectorAll('.auth-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const nameGroup = document.getElementById('nameGroup');
+            const authButtonText = document.getElementById('authButtonText');
+
+            if (mode === 'signup') {
+                nameGroup.style.display = 'block';
+                authButtonText.textContent = 'Sign Up';
+            } else {
+                nameGroup.style.display = 'none';
+                authButtonText.textContent = 'Login';
+            }
+
+            document.getElementById('authError').innerHTML = '';
+        }
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('emailInput').value;
+            const password = document.getElementById('passwordInput').value;
+            const name = document.getElementById('nameInput').value;
+
+            const errorDiv = document.getElementById('authError');
+            errorDiv.innerHTML = '';
+
+            try {
+                if (currentAuthMode === 'signup') {
+                    const {
+                        data,
+                        error
+                    } = await supabase.auth.signUp({
+                        email,
+                        password,
+                        options: {
+                            data: {
+                                full_name: name
+                            }
+                        }
+                    });
+
+                    if (error) throw error;
+
+                    errorDiv.innerHTML = '<div class="alert alert-success">Account created! Please check your email to verify.</div>';
+                    setTimeout(() => switchAuthMode('login'), 2000);
+                } else {
+                    const {
+                        data,
+                        error
+                    } = await supabase.auth.signInWithPassword({
+                        email,
+                        password
+                    });
+
+                    if (error) throw error;
+
+                    currentUser = data.user;
+                    showMainApp();
+                    loadCertificates();
+                }
+            } catch (error) {
+                errorDiv.innerHTML = `<div class="alert alert-error">${error.message}</div>`;
+            }
+        }
+
+        async function signInWithGoogle() {
+            try {
+                const {
+                    data,
+                    error
+                } = await supabase.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: {
+                        redirectTo: window.location.origin
+                    }
+                });
+
+                if (error) throw error;
+            } catch (error) {
+                alert('Google sign-in error: ' + error.message);
+            }
+        }
+
+        async function handleLogout() {
+            await supabase.auth.signOut();
+            currentUser = null;
+            showAuthModal();
+            updateNavButtons();
+        }
+
+        function selectTemplate(template) {
+            selectedTemplate = template;
+            document.querySelectorAll('.template-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            event.target.closest('.template-card').classList.add('active');
+            generateCertificate();
+        }
+
+        function generateCertificate() {
+            const canvas = document.getElementById('certificateCanvas');
+            const ctx = canvas.getContext('2d');
+            const template = templates[selectedTemplate];
+
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Create gradient background
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            if (selectedTemplate === 'elegant') {
+                gradient.addColorStop(0, '#667eea');
+                gradient.addColorStop(1, '#764ba2');
+            } else if (selectedTemplate === 'modern') {
+                gradient.addColorStop(0, '#f093fb');
+                gradient.addColorStop(1, '#f5576c');
+            } else if (selectedTemplate === 'corporate') {
+                gradient.addColorStop(0, '#4facfe');
+                gradient.addColorStop(1, '#00f2fe');
+            } else if (selectedTemplate === 'vintage') {
+                gradient.addColorStop(0, '#fa709a');
+                gradient.addColorStop(1, '#fee140');
+            }
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Border
+            ctx.strokeStyle = template.border;
+            ctx.lineWidth = 20;
+            ctx.strokeRect(30, 30, canvas.width - 60, canvas.height - 60);
+
+            // Inner border
+            ctx.lineWidth = 3;
+            ctx.strokeRect(50, 50, canvas.width - 100, canvas.height - 100);
+
+            // Decorative corners
+            drawCornerDecoration(ctx, 50, 50, template.border);
+            drawCornerDecoration(ctx, canvas.width - 50, 50, template.border, true);
+            drawCornerDecoration(ctx, 50, canvas.height - 50, template.border, false, true);
+            drawCornerDecoration(ctx, canvas.width - 50, canvas.height - 50, template.border, true, true);
+
+            // Title
+            ctx.fillStyle = template.textColor;
+            ctx.font = 'bold 60px Georgia, serif';
+            ctx.textAlign = 'center';
+            const title = document.getElementById('certTitle').value || 'Certificate of Achievement';
+            ctx.fillText(title, canvas.width / 2, 150);
+
+            // Description
+            ctx.font = '28px Georgia, serif';
+            const description = document.getElementById('certDescription').value || 'This certifies that';
+            ctx.fillText(description, canvas.width / 2, 250);
+
+            // Recipient Name
+            ctx.font = 'italic bold 56px Georgia, serif';
+            const recipientName = document.getElementById('recipientName').value || 'Recipient Name';
+            ctx.fillText(recipientName, canvas.width / 2, 350);
+
+            // Underline for name
+            const nameWidth = ctx.measureText(recipientName).width;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2 - nameWidth / 2 - 20, 370);
+            ctx.lineTo(canvas.width / 2 + nameWidth / 2 + 20, 370);
+            ctx.strokeStyle = template.textColor;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Custom Text
+            ctx.font = '28px Georgia, serif';
+            const customText = document.getElementById('customText').value || 'has successfully completed the course';
+            wrapText(ctx, customText, canvas.width / 2, 450, canvas.width - 200, 40);
+
+            // Date
+            ctx.font = '24px Georgia, serif';
+            const date = document.getElementById('issueDate').value || new Date().toISOString().split('T')[0];
+            const formattedDate = new Date(date).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            ctx.fillText(formattedDate, canvas.width / 2, canvas.height - 150);
+
+            // Signature lines
+            const sigY = canvas.height - 100;
+
+            // Left signature
+            ctx.beginPath();
+            ctx.moveTo(200, sigY);
+            ctx.lineTo(400, sigY);
+            ctx.stroke();
+            ctx.font = '18px Arial';
+            ctx.fillText('Authorized Signature', 300, sigY + 25);
+
+            // Right signature
+            ctx.beginPath();
+            ctx.moveTo(800, sigY);
+            ctx.lineTo(1000, sigY);
+            ctx.stroke();
+            ctx.fillText('Director', 900, sigY + 25);
+
+            // Draw custom elements
+            canvasElements.forEach(element => {
+                drawElement(ctx, element);
+            });
+        }
+
+        function drawCornerDecoration(ctx, x, y, color, flipX = false, flipY = false) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+
+            const size = 40;
+            const direction = (flipX ? -1 : 1);
+            const vDirection = (flipY ? -1 : 1);
+
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + (size * direction), y);
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + (size * vDirection));
+            ctx.stroke();
+        }
+
+        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            let testLine = '';
+            let lineArray = [];
+
+            for (let n = 0; n < words.length; n++) {
+                testLine = line + words[n] + ' ';
+                const metrics = ctx.measureText(testLine);
+                const testWidth = metrics.width;
+
+                if (testWidth > maxWidth && n > 0) {
+                    lineArray.push(line);
+                    line = words[n] + ' ';
+                } else {
+                    line = testLine;
+                }
+            }
+            lineArray.push(line);
+
+            const startY = y - ((lineArray.length - 1) * lineHeight) / 2;
+
+            for (let k = 0; k < lineArray.length; k++) {
+                ctx.fillText(lineArray[k], x, startY + (k * lineHeight));
+            }
+        }
+
+        function toggleElementPanel() {
+            const panel = document.getElementById('elementPanel');
+            panel.classList.toggle('active');
+        }
+
+        function addElement(type) {
+            const element = {
+                id: Date.now(),
+                type: type,
+                x: 600,
+                y: 600,
+                text: type === 'text' ? 'New Text' : type.charAt(0).toUpperCase() + type.slice(1),
+                size: 24,
+                color: '#000000'
+            };
+
+            canvasElements.push(element);
+            selectedElement = element;
+
+            document.getElementById('elementProperties').style.display = 'block';
+            document.getElementById('elementText').value = element.text;
+            document.getElementById('elementSize').value = element.size;
+            document.getElementById('elementColor').value = element.color;
+
+            generateCertificate();
+        }
+
+        function drawElement(ctx, element) {
+            ctx.fillStyle = element.color;
+            ctx.font = `${element.size}px Arial`;
+            ctx.textAlign = 'left';
+
+            if (element.type === 'signature') {
+                ctx.font = `italic ${element.size}px Brush Script MT, cursive`;
+            }
+
+            if (element.type === 'stamp' || element.type === 'seal') {
+                // Draw decorative stamp/seal
+                ctx.beginPath();
+                ctx.arc(element.x, element.y, element.size, 0, Math.PI * 2);
+                ctx.strokeStyle = element.color;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.font = `bold ${element.size / 2}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.fillText(element.text, element.x, element.y + element.size / 6);
+            } else {
+                ctx.fillText(element.text, element.x, element.y);
+            }
+
+            // Highlight selected element
+            if (selectedElement && selectedElement.id === element.id) {
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(element.x - 5, element.y - element.size - 5,
+                    ctx.measureText(element.text).width + 10, element.size + 10);
+            }
+        }
+
+        function handleCanvasClick(e) {
+            const canvas = document.getElementById('certificateCanvas');
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+
+            // Check if clicked on an element
+            for (let i = canvasElements.length - 1; i >= 0; i--) {
+                const element = canvasElements[i];
+                const ctx = canvas.getContext('2d');
+                ctx.font = `${element.size}px Arial`;
+                const width = ctx.measureText(element.text).width;
+
+                if (x >= element.x - 5 && x <= element.x + width + 5 &&
+                    y >= element.y - element.size - 5 && y <= element.y + 5) {
+                    selectedElement = element;
+                    document.getElementById('elementProperties').style.display = 'block';
+                    document.getElementById('elementText').value = element.text;
+                    document.getElementById('elementSize').value = element.size;
+                    document.getElementById('elementColor').value = element.color;
+                    generateCertificate();
+                    return;
+                }
+            }
+        }
+
+        function updateElement() {
+            if (selectedElement) {
+                selectedElement.text = document.getElementById('elementText').value;
+                selectedElement.size = parseInt(document.getElementById('elementSize').value);
+                selectedElement.color = document.getElementById('elementColor').value;
+                generateCertificate();
+            }
+        }
+
+        function deleteElement() {
+            if (selectedElement) {
+                canvasElements = canvasElements.filter(e => e.id !== selectedElement.id);
+                selectedElement = null;
+                document.getElementById('elementProperties').style.display = 'none';
+                generateCertificate();
+            }
+        }
+
+        function uploadLogo() {
+            document.getElementById('logoInput').click();
+        }
+
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const element = {
+                            id: Date.now(),
+                            type: 'logo',
+                            x: 100,
+                            y: 100,
+                            image: img,
+                            size: 100
+                        };
+                        canvasElements.push(element);
+
+                        const canvas = document.getElementById('certificateCanvas');
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, element.x, element.y, element.size, element.size);
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function saveCertificate() {
+            if (!currentUser) {
+                alert('Please login to save certificates');
+                return;
+            }
+
+            const canvas = document.getElementById('certificateCanvas');
+            const imageData = canvas.toDataURL('image/png');
+
+            try {
+                const {
+                    data,
+                    error
+                } = await supabase
+                    .from('certificates')
+                    .insert([{
+                        user_id: currentUser.id,
+                        recipient_name: document.getElementById('recipientName').value,
+                        title: document.getElementById('certTitle').value,
+                        template: selectedTemplate,
+                        image_data: imageData,
+                        created_at: new Date().toISOString()
+                    }]);
+
+                if (error) throw error;
+
+                alert('Certificate saved successfully!');
+                loadCertificates();
+            } catch (error) {
+                console.error('Error saving certificate:', error);
+                alert('Error saving certificate: ' + error.message);
+            }
+        }
+
+        async function loadCertificates() {
+            if (!currentUser) return;
+
+            try {
+                const {
+                    data,
+                    error
+                } = await supabase
+                    .from('certificates')
+                    .select('*')
+                    .eq('user_id', currentUser.id)
+                    .order('created_at', {
+                        ascending: false
+                    });
+
+                if (error) throw error;
+
+                savedCertificates = data || [];
+                displayCertificates();
+            } catch (error) {
+                console.error('Error loading certificates:', error);
+            }
+        }
+
+        function displayCertificates() {
+            const grid = document.getElementById('certGrid');
+
+            if (savedCertificates.length === 0) {
+                grid.innerHTML = '<p class="text-center">No saved certificates yet. Create your first certificate!</p>';
+                return;
+            }
+
+            grid.innerHTML = savedCertificates.map(cert => `
+                <div class="cert-card">
+                    <img src="${cert.image_data}" alt="${cert.title}" class="cert-card-preview">
+                    <div class="cert-card-info">
+                        <strong>${cert.title}</strong>
+                        <p>${cert.recipient_name}</p>
+                        <small>${new Date(cert.created_at).toLocaleDateString()}</small>
+                    </div>
+                    <div class="cert-card-actions">
+                        <button class="btn btn-secondary" onclick="downloadSavedCert('${cert.image_data}', '${cert.recipient_name}')">
+                            ⬇️ Download
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteCertificate(${cert.id})">
+                            🗑️ Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function downloadCertificate() {
+            const canvas = document.getElementById('certificateCanvas');
+            const link = document.createElement('a');
+            const recipientName = document.getElementById('recipientName').value || 'Certificate';
+            link.download = `${recipientName}_Certificate.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function downloadSavedCert(imageData, name) {
+            const link = document.createElement('a');
+            link.download = `${name}_Certificate.png`;
+            link.href = imageData;
+            link.click();
+        }
+
+        async function deleteCertificate(id) {
+            if (!confirm('Are you sure you want to delete this certificate?')) return;
+
+            try {
+                const {
+                    error
+                } = await supabase
+                    .from('certificates')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                alert('Certificate deleted successfully');
+                loadCertificates();
+            } catch (error) {
+                console.error('Error deleting certificate:', error);
+                alert('Error deleting certificate: ' + error.message);
+            }
+        }
+    </script>
+</body>
+
+</html>
